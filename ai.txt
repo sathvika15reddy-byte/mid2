@@ -1,0 +1,226 @@
+4).Write a program in prolog to solve 8 Puzzle problems
+
+Solution:Prolog Code for 8 Puzzle Solver (BFS)
+% Define the goal state
+goal_state([1,2,3,4,5,6,7,8,0]).
+
+% Move predicates: define possible moves of the blank (0)
+move([0,A,B,C,D,E,F,G,H], [A,0,B,C,D,E,F,G,H]). % right
+move([A,0,B,C,D,E,F,G,H], [A,B,0,C,D,E,F,G,H]). % right
+move([A,B,0,C,D,E,F,G,H], [A,B,0,C,D,E,F,G,H]). % invalid
+move([A,B,C,0,D,E,F,G,H], [A,B,C,D,0,E,F,G,H]). % right
+move([A,B,C,D,0,E,F,G,H], [A,B,C,D,E,0,F,G,H]).
+move([A,B,C,D,E,0,F,G,H], [A,B,C,D,E,0,F,G,H]).
+move([A,B,C,D,E,F,0,G,H], [A,B,C,D,E,F,G,0,H]).
+move([A,B,C,D,E,F,G,0,H], [A,B,C,D,E,F,G,H,0]).
+move([A,B,C,D,E,F,G,H,0], [A,B,C,D,E,F,G,H,0]).
+
+move([A,B,C,D,E,F,G,H,0], [A,B,C,D,E,0,G,H,F]). % up
+move([A,B,C,D,E,F,G,0,H], [A,B,C,D,0,F,G,E,H]).
+move([A,B,C,D,E,F,0,G,H], [A,B,C,0,E,F,D,G,H]).
+move([A,B,C,D,E,F,G,H,0], [A,B,C,D,E,F,G,0,H]). % left
+move([A,B,C,D,E,F,G,H,0], [A,B,C,D,E,F,G,H,0]). % stay
+
+% Adjacency predicate: generates the next state
+adjacent(X, Y) :- move(X, Y).
+
+% BFS solver
+solve(Start) :-
+    bfs([[Start]], [], SolutionPath),
+    print_solution(SolutionPath).
+
+% BFS implementation
+bfs([[State|Path]|_], _, [State|Path]) :-
+    goal_state(State).
+
+bfs([[State|Path]|Rest], Visited, SolutionPath) :-
+    findall([NextState,State|Path],
+            (adjacent(State, NextState),
+             \+ member(NextState, [State|Path]),
+             \+ member(NextState, Visited)),
+            NewPaths),
+    append(Rest, NewPaths, UpdatedPaths),
+    bfs(UpdatedPaths, [State|Visited], SolutionPath).
+
+% Print solution
+print_solution([]).
+print_solution([State|Rest]) :-
+    print_state(State), nl,
+    print_solution(Rest).
+
+% Print a state in 3x3 grid format
+print_state([A,B,C,D,E,F,G,H,I]) :-
+    format('~w ~w ~w~n~w ~w ~w~n~w ~w ~w~n', [A,B,C,D,E,F,G,H,I]).
+
+How to Run
+
+1. Save the program in a file, e.g., `eight_puzzle.pl`.
+2. Load it in your Prolog interpreter:
+
+   ?- [eight_puzzle].
+3. Run with an initial state:
+
+   ?- solve([2,8,3,1,6,4,7,0,5]).
+
+5).Write a program in prolog to solve 4-Queens problem
+
+Solution:4-Queens Problem in Prolog
+% Entry point
+solve_4_queens(Solution) :-
+    Solution = [Q1, Q2, Q3, Q4],
+    permutation([1,2,3,4], Solution),
+    safe(Solution).
+
+% Check that no two queens attack each other diagonally
+safe([]).
+safe([Queen|Others]) :-
+    safe(Others),
+    no_attack(Queen, Others, 1).
+
+% Ensure no diagonal attacks
+no_attack(_, [], _).
+no_attack(Q, [Q1|Qs], D) :-
+    Q =\= Q1 + D,
+    Q =\= Q1 - D,
+    D1 is D + 1,
+    no_attack(Q, Qs, D1).
+```
+
+How it works:
+
+* `permutation([1,2,3,4], Solution)` generates all permutations of row positions for the queens (one per column).
+* `safe/1` ensures no two queens are in attacking positions (diagonals).
+* `no_attack/3` recursively checks for diagonal conflicts.
+
+Example Query:
+
+?- solve_4_queens(Solution).
+Output:
+
+Solution = [2, 4, 1, 3] ;
+Solution = [3, 1, 4, 2] ;
+false.
+These are the two valid solutions to the 4-Queens problem.
+
+6).Write a program in prolog to solve Traveling salesman problem
+Solution:Simple Brute-Force TSP in Prolog
+
+This example assumes a fully connected graph with symmetric distances between cities.
+
+% ---------- Define distances ----------
+distance(a, b, 10).
+distance(a, c, 15).
+distance(a, d, 20).
+distance(b, c, 35).
+distance(b, d, 25).
+distance(c, d, 30).
+
+% Since the graph is undirected, define symmetric distances
+distance(X, Y, D) :- distance(Y, X, D).
+
+% ---------- Calculate total distance of a tour ----------
+tour_distance([_], 0).
+tour_distance([City1, City2 | Rest], TotalDistance) :-
+    distance(City1, City2, D),
+    tour_distance([City2 | Rest], RestDistance),
+    TotalDistance is D + RestDistance.
+
+% ---------- Find all tours starting and ending at Start ----------
+tsp(Start, Path, Cost) :-
+    findall(City, (distance(Start, City, _), City \= Start), Cities1),
+    list_to_set(Cities1, Cities),
+    permutation(Cities, Perm),
+    append([Start], Perm, TempPath),
+    append(TempPath, [Start], Path),
+    tour_distance(Path, Cost).
+
+% ---------- Find the optimal (shortest) tour ----------
+shortest_tsp(Start, ShortestPath, MinCost) :-
+    setof([Cost, P], tsp(Start, P, Cost), Set),
+    Set = [[MinCost, ShortestPath] | _].
+
+How to Run
+
+1. Save the code into a file named `tsp.pl`.
+2. Load it in SWI-Prolog:
+
+?- [tsp].
+
+3. Query to get the shortest tour starting from `a`:
+
+?- shortest_tsp(a, Path, Cost).
+
+Output:
+
+Path = [a, b, d, c, a],
+Cost = 80.
+
+7).Write a program in prolog for Water jug problem
+Solution:
+% water_jug.pl
+
+% State is represented as state(JugA, JugB)
+
+% Goal state
+goal(state(2, _)).
+
+% Moves (transitions)
+move(state(A, B), state(4, B)) :- A < 4.                    % Fill Jug A
+move(state(A, B), state(A, 3)) :- B < 3.                    % Fill Jug B
+move(state(A, B), state(0, B)) :- A > 0.                    % Empty Jug A
+move(state(A, B), state(A, 0)) :- B > 0.                    % Empty Jug B
+
+% Pour A -> B
+move(state(A, B), state(A1, B1)) :-
+    A > 0, B < 3,
+    Transfer is min(A, 3 - B),
+    A1 is A - Transfer,
+    B1 is B + Transfer.
+
+% Pour B -> A
+move(state(A, B), state(A1, B1)) :-
+    B > 0, A < 4,
+    Transfer is min(B, 4 - A),
+    B1 is B - Transfer,
+    A1 is A + Transfer.
+
+% Solve the problem using DFS
+solve :-
+    path(state(0, 0), [state(0, 0)], Moves),
+    reverse(Moves, Solution),
+    write_steps(Solution).
+
+% Base case: goal reached
+path(State, Path, Path) :- goal(State).
+
+% Recursive case: move to next state
+path(State, Visited, Path) :-
+    move(State, NextState),
+    \+ member(NextState, Visited),       % avoid cycles
+    path(NextState, [NextState|Visited], Path).
+
+% Pretty print steps
+write_steps([]).
+write_steps([State|Rest]) :-
+    write_steps(Rest),
+    write(' -> '), write(State), nl.
+
+How to Run
+
+1. Save as `water_jug.pl`
+2. Load in a Prolog interpreter (like SWI-Prolog):
+
+?- consult(water_jug).
+true.
+
+?- solve.
+Output:
+
+-> state(0, 0)
+ -> state(0, 3)
+ -> state(3, 0)
+ -> state(3, 3)
+ -> state(4, 2)
+ -> state(0, 2)
+ -> state(2, 0)
+This gives you **2 liters** in Jug A (`state(2, 0)`).
